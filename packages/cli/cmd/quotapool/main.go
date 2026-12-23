@@ -68,7 +68,7 @@ func printUsage() {
 	fmt.Print(`quotapool — local donor harness for sharedsingularity.com
 
 Usage:
-  quotapool login [--api http://localhost:3000]
+  quotapool login [--api https://sharedsingularity.com]
   quotapool provider add [--provider claude-code] [--mode task_count_cap] [--limit 10] [--reset-day 0]
   quotapool status
   quotapool projects

@@ -49,7 +49,7 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return &Config{
-				APIBaseURL: "http://localhost:3000",
+				APIBaseURL: "https://sharedsingularity.com",
 				Providers:  make(map[string]ProviderConfig),
 			}, nil
 		}
@@ -61,7 +61,7 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("parse config %s: %w", path, err)
 	}
 	if cfg.APIBaseURL == "" {
-		cfg.APIBaseURL = "http://localhost:3000"
+		cfg.APIBaseURL = "https://sharedsingularity.com"
 	}
 	if cfg.Providers == nil {
 		cfg.Providers = make(map[string]ProviderConfig)
