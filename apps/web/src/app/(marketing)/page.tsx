@@ -2,12 +2,24 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { isComingSoonMode } from "@/lib/coming-soon";
 import {
   LandingInteractive,
   type PublicProjectPreview,
 } from "@/components/LandingInteractive";
 
 export default async function LandingPage() {
+  const comingSoon = isComingSoonMode();
+  if (comingSoon) {
+    return (
+      <LandingInteractive
+        projects={[]}
+        isSignedIn={false}
+        comingSoon={true}
+      />
+    );
+  }
+
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const isSignedIn = Boolean(raw && verifySessionToken(raw));
@@ -43,5 +55,11 @@ export default async function LandingPage() {
     previews = [];
   }
 
-  return <LandingInteractive projects={previews} isSignedIn={isSignedIn} />;
+  return (
+    <LandingInteractive
+      projects={previews}
+      isSignedIn={isSignedIn}
+      comingSoon={false}
+    />
+  );
 }

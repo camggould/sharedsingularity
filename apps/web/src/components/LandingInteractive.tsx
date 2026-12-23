@@ -135,9 +135,11 @@ function Arrow() {
 export function LandingInteractive({
   projects,
   isSignedIn,
+  comingSoon = false,
 }: {
   projects: PublicProjectPreview[];
   isSignedIn: boolean;
+  comingSoon?: boolean;
 }) {
   const [stageTab, setStageTab] = useState<"donor" | "maintainer">("donor");
   const hubMapRef = useRef<HTMLDivElement | null>(null);
@@ -170,9 +172,25 @@ export function LandingInteractive({
             </Link>
             <nav>
               <a href="#how-it-works">How it works</a>
-              <a href="#repos">Open Repos</a>
+              {!comingSoon && <a href="#repos">Open Repos</a>}
+              <a
+                href="https://github.com/camggould/sharedsingularity"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub
+              </a>
             </nav>
-            {isSignedIn ? (
+            {comingSoon ? (
+              <a
+                href="https://github.com/camggould/sharedsingularity"
+                target="_blank"
+                rel="noreferrer"
+                className="dh-grid-button dh-grid-button--small ml-auto"
+              >
+                Star on GitHub <Arrow />
+              </a>
+            ) : isSignedIn ? (
               <Link href="/marketplace" className="dh-grid-button dh-grid-button--small ml-auto">
                 Open App <Arrow />
               </Link>
@@ -190,11 +208,27 @@ export function LandingInteractive({
 
           <div className="dh-grid-hero">
             <div>
+              {comingSoon && (
+                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3 py-1 text-xs font-medium text-blue-200">
+                  Launching soon
+                </div>
+              )}
               <h1>Turn idle AI quota into merged open-source PRs.</h1>
               <div className="dh-grid-actions">
-                <Link href={primaryHref} className="dh-grid-button">
-                  {isSignedIn ? "Open workspace" : "Continue with GitHub"} <Arrow />
-                </Link>
+                {comingSoon ? (
+                  <a
+                    href="https://github.com/camggould/sharedsingularity"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="dh-grid-button"
+                  >
+                    Follow on GitHub <Arrow />
+                  </a>
+                ) : (
+                  <Link href={primaryHref} className="dh-grid-button">
+                    {isSignedIn ? "Open workspace" : "Continue with GitHub"} <Arrow />
+                  </Link>
+                )}
                 <a href="#how-it-works" className="dh-grid-ghost">
                   How it works
                 </a>
@@ -495,12 +529,28 @@ export function LandingInteractive({
       <footer className="dh-footer">
         <div className="dh-footer-panel">
           <div className="dh-footer-pitch">
-            <h2>Stop letting weekly AI quota expire unused.</h2>
+            <h2>
+              {comingSoon
+                ? "Launching soon. Follow development on GitHub."
+                : "Stop letting weekly AI quota expire unused."}
+            </h2>
             <div className="flex flex-wrap gap-3">
-              <Link href={primaryHref} className="dh-footer-cta-btn">
-                {isSignedIn ? "Open App" : "Sign in with GitHub"}
-                <Arrow />
-              </Link>
+              {comingSoon ? (
+                <a
+                  href="https://github.com/camggould/sharedsingularity"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="dh-footer-cta-btn"
+                >
+                  Star on GitHub
+                  <Arrow />
+                </a>
+              ) : (
+                <Link href={primaryHref} className="dh-footer-cta-btn">
+                  {isSignedIn ? "Open App" : "Sign in with GitHub"}
+                  <Arrow />
+                </Link>
+              )}
               <a href="#how-it-works" className="dh-footer-ghost-btn">
                 How it works
               </a>
@@ -511,8 +561,10 @@ export function LandingInteractive({
             <small>© 2026 Shared Singularity — MIT (CLI/Shared) · AGPL-3.0 (Web)</small>
             <nav aria-label="Footer">
               <a href="#how-it-works">How it works</a>
-              <a href="#repos">Open Repos</a>
-              <Link href={primaryHref}>{isSignedIn ? "Workspace" : "Sign in"}</Link>
+              {!comingSoon && <a href="#repos">Open Repos</a>}
+              {!comingSoon && (
+                <Link href={primaryHref}>{isSignedIn ? "Workspace" : "Sign in"}</Link>
+              )}
               <a
                 href="https://github.com/camggould/sharedsingularity"
                 target="_blank"
