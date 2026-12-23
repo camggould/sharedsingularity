@@ -9,6 +9,7 @@ import {
   fetchLabeledOpenIssues,
   getGitHubAppInstallUrl,
   getInstallationAccessToken,
+  getRepositoryInstallation,
   isGitHubAppConfigured,
   listInstallationRepositories,
   verifyRepoMaintainerAccess,
@@ -52,51 +53,73 @@ async function handleRegisterProject(request: NextRequest) {
   let installationToken: string | null = null;
 
   if (appConfigured) {
-    const userInstalls = await db
-      .select()
-      .from(schema.githubInstallations)
-      .where(
-        or(
-          eq(schema.githubInstallations.installedByUserId, user.id),
-          ilike(schema.githubInstallations.accountLogin, user.githubLogin)
-        )
-      );
+    // 1. Authoritative check directly against GitHub: is the App installed on owner/repo?
+    const repoInstall = await getRepositoryInstallation(owner, repo);
+    if (repoInstall) {
+      const [upserted] = await db
+        .insert(schema.githubInstallations)
+        .values({
+          installationId: repoInstall.id,
+          accountLogin: repoInstall.accountLogin,
+          accountType: repoInstall.accountType,
+          installedByUserId:
+            repoInstall.accountLogin.toLowerCase() ===
+            user.githubLogin.toLowerCase()
+              ? user.id
+              : null,
+        })
+        .onConflictDoUpdate({
+          target: schema.githubInstallations.installationId,
+          set: {
+            accountLogin: repoInstall.accountLogin,
+            accountType: repoInstall.accountType,
+          },
+        })
+        .returning();
 
-    let matchedInstall = parsed.data.installationId
-      ? userInstalls.find(
-          (i) => i.installationId === parsed.data.installationId
-        ) ?? null
-      : null;
-
-    if (!matchedInstall) {
-      for (const inst of userInstalls) {
-        const repos = await listInstallationRepositories(inst.installationId);
-        if (
-          repos.some(
-            (r) =>
-              r.owner.toLowerCase() === owner.toLowerCase() &&
-              r.repo.toLowerCase() === repo.toLowerCase()
+      installationUuid = upserted.id;
+      installationToken = await getInstallationAccessToken(repoInstall.id);
+    } else {
+      // 2. Fallback to locally recorded installations (owner or user)
+      const userInstalls = await db
+        .select()
+        .from(schema.githubInstallations)
+        .where(
+          or(
+            eq(schema.githubInstallations.installedByUserId, user.id),
+            ilike(schema.githubInstallations.accountLogin, user.githubLogin),
+            ilike(schema.githubInstallations.accountLogin, owner)
           )
-        ) {
-          matchedInstall = inst;
-          break;
+        );
+
+      let matchedInstall = parsed.data.installationId
+        ? userInstalls.find(
+            (i) => i.installationId === parsed.data.installationId
+          ) ?? null
+        : null;
+
+      if (!matchedInstall) {
+        for (const inst of userInstalls) {
+          const repos = await listInstallationRepositories(inst.installationId);
+          if (
+            repos.some(
+              (r) =>
+                r.owner.toLowerCase() === owner.toLowerCase() &&
+                r.repo.toLowerCase() === repo.toLowerCase()
+            )
+          ) {
+            matchedInstall = inst;
+            break;
+          }
         }
       }
-    }
 
-    // Fallback: if the user owns an installation matching the repo owner, try it directly
-    if (!matchedInstall) {
-      matchedInstall =
-        userInstalls.find(
-          (i) => i.accountLogin.toLowerCase() === owner.toLowerCase()
-        ) ?? null;
-    }
-
-    if (matchedInstall) {
-      installationUuid = matchedInstall.id;
-      installationToken = await getInstallationAccessToken(
-        matchedInstall.installationId
-      );
+      if (matchedInstall) {
+        installationUuid = matchedInstall.id;
+        installationToken = await getInstallationAccessToken(
+          matchedInstall.installationId
+        );
+      }
     }
   } else if (parsed.data.installationId) {
     const [inst] = await db

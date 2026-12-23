@@ -399,6 +399,53 @@ export interface InstallationRepoSummary {
 }
 
 /**
+ * Looks up the GitHub App installation directly for a specific repository (`GET /repos/{owner}/{repo}/installation`).
+ * Authoritative even if an installation webhook was missed or another org admin installed the app.
+ */
+export async function getRepositoryInstallation(
+  owner: string,
+  repo: string
+): Promise<GitHubInstallationInfo | null> {
+  const appId = process.env.GITHUB_APP_ID;
+  const privateKey = process.env.GITHUB_APP_PRIVATE_KEY;
+  if (!appId || !privateKey) return null;
+
+  try {
+    const jwt = createGitHubAppJwt(appId, privateKey);
+    const res = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/installation`,
+      {
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "sharedsingularity-web",
+        },
+      }
+    );
+    if (!res.ok) {
+      if (res.status !== 404) {
+        console.error(
+          `[github] getRepositoryInstallation(${owner}/${repo}) failed: HTTP ${res.status}`
+        );
+      }
+      return null;
+    }
+    const data = (await res.json()) as {
+      id: number;
+      account?: { login?: string; type?: string };
+    };
+    return {
+      id: data.id,
+      accountLogin: data.account?.login ?? owner,
+      accountType: data.account?.type ?? "User",
+    };
+  } catch (err) {
+    console.error("[github] getRepositoryInstallation threw:", err);
+    return null;
+  }
+}
+
+/**
  * Looks up a GitHub App installation record using the App JWT.
  */
 export async function getInstallationDetails(

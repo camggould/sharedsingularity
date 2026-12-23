@@ -116,13 +116,12 @@ export async function clearSessionCookie() {
 export async function getAuthenticatedUser(
   request?: NextRequest
 ): Promise<AuthenticatedUser | null> {
-  const db = getDb();
-
-  // 1. Check Bearer CLI token first
+  // 1. Check Bearer CLI token first (before initializing DB pool)
   const authHeader = request?.headers.get("authorization");
   if (authHeader?.toLowerCase().startsWith("bearer ")) {
     const rawToken = authHeader.slice(7).trim();
     if (!rawToken) return null;
+    const db = getDb();
     const tokenHash = sha256Hex(rawToken);
     const [row] = await db
       .select({
@@ -169,6 +168,7 @@ export async function getAuthenticatedUser(
   const payload = verifySessionToken(sessionCookieValue);
   if (!payload) return null;
 
+  const db = getDb();
   const [user] = await db
     .select()
     .from(schema.users)

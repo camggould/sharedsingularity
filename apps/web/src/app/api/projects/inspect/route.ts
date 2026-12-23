@@ -5,6 +5,7 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import {
   getGitHubAppInstallUrl,
   getInstallationAccessToken,
+  getRepositoryInstallation,
   inspectGitHubRepository,
   isGitHubAppConfigured,
   listInstallationRepositories,
@@ -41,34 +42,44 @@ export async function GET(request: NextRequest) {
 
   if (appConfigured) {
     try {
-      const userInstalls = await db
-        .select()
-        .from(schema.githubInstallations)
-        .where(
-          or(
-            eq(schema.githubInstallations.installedByUserId, user.id),
-            ilike(schema.githubInstallations.accountLogin, user.githubLogin)
-          )
-        );
-
-      if (
-        Number.isFinite(requestedInstallId) &&
-        userInstalls.some((i) => i.installationId === requestedInstallId)
-      ) {
-        matchedInstallationId = requestedInstallId;
-        token = await getInstallationAccessToken(requestedInstallId);
+      const repoInstall = await getRepositoryInstallation(
+        parsed.owner,
+        parsed.repo
+      );
+      if (repoInstall) {
+        matchedInstallationId = repoInstall.id;
+        token = await getInstallationAccessToken(repoInstall.id);
       } else {
-        for (const inst of userInstalls) {
-          const repos = await listInstallationRepositories(inst.installationId);
-          const match = repos.find(
-            (r) =>
-              r.owner.toLowerCase() === parsed.owner.toLowerCase() &&
-              r.repo.toLowerCase() === parsed.repo.toLowerCase()
+        const userInstalls = await db
+          .select()
+          .from(schema.githubInstallations)
+          .where(
+            or(
+              eq(schema.githubInstallations.installedByUserId, user.id),
+              ilike(schema.githubInstallations.accountLogin, user.githubLogin),
+              ilike(schema.githubInstallations.accountLogin, parsed.owner)
+            )
           );
-          if (match) {
-            matchedInstallationId = inst.installationId;
-            token = await getInstallationAccessToken(inst.installationId);
-            break;
+
+        if (
+          Number.isFinite(requestedInstallId) &&
+          userInstalls.some((i) => i.installationId === requestedInstallId)
+        ) {
+          matchedInstallationId = requestedInstallId;
+          token = await getInstallationAccessToken(requestedInstallId);
+        } else {
+          for (const inst of userInstalls) {
+            const repos = await listInstallationRepositories(inst.installationId);
+            const match = repos.find(
+              (r) =>
+                r.owner.toLowerCase() === parsed.owner.toLowerCase() &&
+                r.repo.toLowerCase() === parsed.repo.toLowerCase()
+            );
+            if (match) {
+              matchedInstallationId = inst.installationId;
+              token = await getInstallationAccessToken(inst.installationId);
+              break;
+            }
           }
         }
       }
