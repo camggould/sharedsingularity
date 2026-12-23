@@ -4,6 +4,7 @@ import {
   detectTestCommand,
   extractEffortTag,
   extractLeaseIdFromPrBody,
+  normalizePrivateKeyPem,
   parseGitHubRepoInput,
   parseRepoConfigYaml,
   sortIssuesByPriority,
@@ -98,5 +99,11 @@ guidelines: |
       { id: "d", state: "claimed" },
     ]);
     expect(sorted.map((x) => x.id)).toEqual(["c", "d", "a", "b"]);
+  });
+
+  it("normalizes quoted, escaped, and base64 GitHub App PEM keys", () => {
+    const pem = "-----BEGIN RSA PRIVATE KEY-----\nABC123\n-----END RSA PRIVATE KEY-----";
+    expect(normalizePrivateKeyPem(`"${pem.replace(/\n/g, "\\n")}"`)).toBe(pem);
+    expect(normalizePrivateKeyPem(Buffer.from(pem, "utf8").toString("base64"))).toBe(pem);
   });
 });

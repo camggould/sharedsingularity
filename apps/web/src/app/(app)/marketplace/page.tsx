@@ -25,10 +25,13 @@ export default function MarketplacePage() {
   const [language, setLanguage] = useState("");
   const [effort, setEffort] = useState("");
   const [hasTests, setHasTests] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "warn" | "bad"; text: string } | null>(
+    null
+  );
 
   const fetchProjects = useCallback(async () => {
     setLoading(true);
+    setFeedback(null);
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (language) params.set("language", language);
@@ -37,10 +40,20 @@ export default function MarketplacePage() {
 
     try {
       const res = await fetch(`/api/marketplace/projects?${params.toString()}`);
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
         setProjects(data.projects ?? []);
+      } else {
+        setFeedback({
+          kind: "bad",
+          text: data.error || `Failed to load marketplace (HTTP ${res.status}).`,
+        });
       }
+    } catch {
+      setFeedback({
+        kind: "bad",
+        text: "Network error while loading marketplace repositories.",
+      });
     } finally {
       setLoading(false);
     }
@@ -65,22 +78,32 @@ export default function MarketplacePage() {
   async function toggleSubscription(projectId: string) {
     setFeedback(null);
     const isSub = subscribedIds.has(projectId);
-    const res = await fetch(`/api/subscriptions/me/${projectId}`, {
-      method: isSub ? "DELETE" : "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: isSub ? undefined : JSON.stringify({ weightPercent: 25 }),
-    });
-    if (res.status === 401) {
-      setFeedback("Sign in with GitHub to follow projects.");
-      return;
-    }
-    if (res.ok) {
-      setSubscribedIds((prev) => {
-        const next = new Set(prev);
-        if (isSub) next.delete(projectId);
-        else next.add(projectId);
-        return next;
+    try {
+      const res = await fetch(`/api/subscriptions/me/${projectId}`, {
+        method: isSub ? "DELETE" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: isSub ? undefined : JSON.stringify({ weightPercent: 25 }),
       });
+      if (res.status === 401) {
+        setFeedback({ kind: "warn", text: "Sign in with GitHub to follow projects." });
+        return;
+      }
+      if (res.ok) {
+        setSubscribedIds((prev) => {
+          const next = new Set(prev);
+          if (isSub) next.delete(projectId);
+          else next.add(projectId);
+          return next;
+        });
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setFeedback({
+          kind: "bad",
+          text: data.error || `Failed to update subscription (HTTP ${res.status}).`,
+        });
+      }
+    } catch {
+      setFeedback({ kind: "bad", text: "Network error while updating subscription." });
     }
   }
 
@@ -135,7 +158,7 @@ export default function MarketplacePage() {
         </label>
       </div>
 
-      {feedback && <Notice kind="warn">{feedback}</Notice>}
+      {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
 
       {loading ? (
         <p className="py-10 text-sm text-[var(--dh-faint)]">Loading...</p>

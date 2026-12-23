@@ -101,6 +101,7 @@ export default function MaintainerDashboardPage() {
   const [maxFiles, setMaxFiles] = useState("8");
   const [maxLines, setMaxLines] = useState("300");
   const [guidelinesMd, setGuidelinesMd] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
@@ -129,6 +130,12 @@ export default function MaintainerDashboardPage() {
         setProjects(data.projects ?? []);
         setQuarantined(data.quarantinedIssues ?? []);
         setRecentPrs(data.recentPrs ?? []);
+      } else {
+        const err = await mineRes.json().catch(() => ({}));
+        setMessage({
+          kind: "bad",
+          text: err.error || `Failed to load repositories (HTTP ${mineRes.status}).`,
+        });
       }
       if (instRes.ok) {
         const instData = await instRes.json();
@@ -140,7 +147,18 @@ export default function MaintainerDashboardPage() {
             text: "GitHub App connected. Select a repository below.",
           });
         }
+      } else if (instRes.status !== 401) {
+        const err = await instRes.json().catch(() => ({}));
+        setMessage({
+          kind: "bad",
+          text: err.error || `Failed to load GitHub App installations (HTTP ${instRes.status}).`,
+        });
       }
+    } catch {
+      setMessage({
+        kind: "bad",
+        text: "Network error while loading maintainer dashboard.",
+      });
     } finally {
       setLoading(false);
     }
@@ -154,13 +172,16 @@ export default function MaintainerDashboardPage() {
     if (!target.trim()) return;
     setInspecting(true);
     setMessage(null);
+    setFormError(null);
     try {
       const params = new URLSearchParams({ repo: target.trim() });
       if (installationId) params.set("installationId", String(installationId));
       const res = await fetch(`/api/projects/inspect?${params.toString()}`);
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "bad", text: json.error || "Failed to inspect repository." });
+        const errText = json.error || `Failed to inspect repository (HTTP ${res.status}).`;
+        setFormError(errText);
+        setMessage({ kind: "bad", text: errText });
         return;
       }
 
@@ -186,6 +207,10 @@ export default function MaintainerDashboardPage() {
           ? "Loaded settings from .github/sharedsingularity.yml."
           : "Auto-detected settings from GitHub.",
       });
+    } catch {
+      const errText = "Network error while inspecting repository.";
+      setFormError(errText);
+      setMessage({ kind: "bad", text: errText });
     } finally {
       setInspecting(false);
     }
@@ -194,6 +219,7 @@ export default function MaintainerDashboardPage() {
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
+    setFormError(null);
     setSubmitting(true);
     try {
       const res = await fetch("/api/projects", {
@@ -217,9 +243,19 @@ export default function MaintainerDashboardPage() {
           autoSync: true,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "bad", text: json.error || "Failed to register repository." });
+        const fieldErrors = json.details?.fieldErrors
+          ? Object.entries(json.details.fieldErrors as Record<string, string[]>)
+              .map(([k, v]) => `${k}: ${(v ?? []).join(", ")}`)
+              .filter(Boolean)
+              .join("; ")
+          : "";
+        const errText = fieldErrors
+          ? `${json.error || "Validation failed"} (${fieldErrors})`
+          : json.error || `Failed to register repository (HTTP ${res.status}).`;
+        setFormError(errText);
+        setMessage({ kind: "bad", text: errText });
         return;
       }
 
@@ -241,6 +277,10 @@ export default function MaintainerDashboardPage() {
         text: `Enabled ${json.project.owner}/${json.project.repo}.${syncSummary}`,
       });
       await load();
+    } catch {
+      const errText = "Network error while enabling repository. Please try again.";
+      setFormError(errText);
+      setMessage({ kind: "bad", text: errText });
     } finally {
       setSubmitting(false);
     }
@@ -248,24 +288,39 @@ export default function MaintainerDashboardPage() {
 
   async function handleSync(projectId: string) {
     setMessage(null);
-    const res = await fetch(`/api/projects/${projectId}/sync`, { method: "POST" });
-    const json = await res.json();
-    if (!res.ok) setMessage({ kind: "bad", text: json.error || "Sync failed." });
-    else {
-      setMessage({
-        kind: "good",
-        text: `Synced ${json.synced} issues (${json.quarantined} quarantined) at ${json.baseCommitSha.slice(0, 8)}.`,
-      });
-      await load();
+    try {
+      const res = await fetch(`/api/projects/${projectId}/sync`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ kind: "bad", text: json.error || `Sync failed (HTTP ${res.status}).` });
+      } else {
+        setMessage({
+          kind: "good",
+          text: `Synced ${json.synced} issues (${json.quarantined} quarantined) at ${json.baseCommitSha.slice(0, 8)}.`,
+        });
+        await load();
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while syncing repository." });
     }
   }
 
   async function handleApprove(issueId: string) {
     setMessage(null);
-    const res = await fetch(`/api/issues/${issueId}/approve`, { method: "POST" });
-    if (res.ok) {
-      setMessage({ kind: "good", text: "Approved snapshot and moved issue to open." });
-      await load();
+    try {
+      const res = await fetch(`/api/issues/${issueId}/approve`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setMessage({ kind: "good", text: "Approved snapshot and moved issue to open." });
+        await load();
+      } else {
+        setMessage({
+          kind: "bad",
+          text: json.error || `Failed to approve snapshot (HTTP ${res.status}).`,
+        });
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while approving snapshot." });
     }
   }
 
@@ -484,6 +539,8 @@ export default function MaintainerDashboardPage() {
               className="dh-input"
             />
           </label>
+
+          {formError && <Notice kind="bad">{formError}</Notice>}
 
           <button type="submit" disabled={submitting} className="dh-button">
             {submitting ? "Enabling..." : "Enable & Sync"}

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, ilike, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
     .where(
       or(
         eq(schema.githubInstallations.installedByUserId, user.id),
-        eq(schema.githubInstallations.accountLogin, user.githubLogin)
+        ilike(schema.githubInstallations.accountLogin, user.githubLogin)
       )
     );
 

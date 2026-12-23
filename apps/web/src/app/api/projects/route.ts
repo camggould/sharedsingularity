@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, ilike, or } from "drizzle-orm";
 import { registerProjectSchema } from "@sharedsingularity/shared";
 import { getDb, schema } from "@/db";
 import { getAuthenticatedUser } from "@/lib/auth";
@@ -16,6 +16,18 @@ import {
 import { ingestLabeledIssue } from "@/lib/snapshots";
 
 export async function POST(request: NextRequest) {
+  try {
+    return await handleRegisterProject(request);
+  } catch (err: unknown) {
+    console.error("[projects] Unhandled POST error:", err);
+    return NextResponse.json(
+      { error: "Failed to register repository. Check server logs." },
+      { status: 500 }
+    );
+  }
+}
+
+async function handleRegisterProject(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -46,7 +58,7 @@ export async function POST(request: NextRequest) {
       .where(
         or(
           eq(schema.githubInstallations.installedByUserId, user.id),
-          eq(schema.githubInstallations.accountLogin, user.githubLogin)
+          ilike(schema.githubInstallations.accountLogin, user.githubLogin)
         )
       );
 
@@ -72,6 +84,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Fallback: if the user owns an installation matching the repo owner, try it directly
+    if (!matchedInstall) {
+      matchedInstall =
+        userInstalls.find(
+          (i) => i.accountLogin.toLowerCase() === owner.toLowerCase()
+        ) ?? null;
+    }
+
     if (matchedInstall) {
       installationUuid = matchedInstall.id;
       installationToken = await getInstallationAccessToken(
@@ -91,19 +111,22 @@ export async function POST(request: NextRequest) {
 
   if (requireGitHubVerification) {
     if (!appConfigured) {
+      console.error("[projects] Missing GitHub App credentials in production");
       return NextResponse.json(
-        {
-          error:
-            "GitHub App credentials (GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY) must be configured in production to verify repository ownership.",
-        },
+        { error: "GitHub App integration is temporarily unavailable." },
         { status: 503 }
       );
     }
 
     if (!installationToken) {
+      console.error(
+        `[projects] Missing installation token for ${owner}/${repo} (installationUuid=${installationUuid ?? "none"})`
+      );
       return NextResponse.json(
         {
-          error: `Install the GitHub App on ${owner}/${repo} first to verify repository ownership.`,
+          error: installationUuid
+            ? `GitHub App authentication failed for ${owner}/${repo}. Re-check the GitHub App private key or re-install the app on this repository.`
+            : `Install the GitHub App on ${owner}/${repo} first to verify repository ownership.`,
           appInstallUrl: getGitHubAppInstallUrl(),
         },
         { status: 403 }
@@ -227,6 +250,10 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       );
     }
-    throw err;
+    console.error("[projects] POST failed:", err);
+    return NextResponse.json(
+      { error: "Failed to register repository. Please try again." },
+      { status: 500 }
+    );
   }
 }

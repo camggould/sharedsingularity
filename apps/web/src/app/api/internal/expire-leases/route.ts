@@ -7,10 +7,8 @@ async function handleExpire(request: NextRequest) {
   const configuredSecret =
     process.env.INTERNAL_CRON_SECRET || process.env.CRON_SECRET;
   if (!configuredSecret) {
-    return NextResponse.json(
-      { error: "INTERNAL_CRON_SECRET (or CRON_SECRET) is not configured" },
-      { status: 500 }
-    );
+    console.error("[internal/expire-leases] Missing cron secret configuration");
+    return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
   }
 
   const provided =

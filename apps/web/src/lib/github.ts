@@ -204,6 +204,37 @@ export function verifyGitHubWebhookSignature(
 }
 
 /**
+ * Normalizes a GitHub App PEM private key from env vars:
+ * supports raw multiline PEM, single-line `\n`-escaped PEM, quoted values, and base64-encoded PEM.
+ */
+export function normalizePrivateKeyPem(raw: string): string {
+  let cleaned = raw.trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  cleaned = cleaned.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n");
+  if (!cleaned.includes("-----BEGIN")) {
+    const decoded = Buffer.from(cleaned, "base64").toString("utf8").trim();
+    if (decoded.includes("-----BEGIN")) {
+      cleaned = decoded.replace(/\r\n/g, "\n");
+    }
+  }
+  // Handle single-line PEM where newlines were replaced by spaces
+  const flatMatch = cleaned.match(
+    /^(-----BEGIN [A-Z0-9 ]+-----)\s+([\s\S]+?)\s+(-----END [A-Z0-9 ]+-----)$/
+  );
+  if (flatMatch && !cleaned.includes("\n")) {
+    const body = flatMatch[2].replace(/\s+/g, "");
+    const lines = body.match(/.{1,64}/g)?.join("\n") ?? body;
+    cleaned = `${flatMatch[1]}\n${lines}\n${flatMatch[3]}`;
+  }
+  return cleaned;
+}
+
+/**
  * Generates a short-lived GitHub App JWT (RS256) using Node's built-in crypto.
  */
 function createGitHubAppJwt(appId: string, privateKeyPem: string): string {
@@ -215,14 +246,14 @@ function createGitHubAppJwt(appId: string, privateKeyPem: string): string {
     JSON.stringify({
       iat: now - 60,
       exp: now + 540,
-      iss: appId,
+      iss: appId.trim(),
     })
   ).toString("base64url");
 
   const signer = createSign("RSA-SHA256");
   signer.update(`${header}.${payload}`);
   const signature = signer
-    .sign(privateKeyPem.replace(/\\n/g, "\n"))
+    .sign(normalizePrivateKeyPem(privateKeyPem))
     .toString("base64url");
 
   return `${header}.${payload}.${signature}`;
@@ -235,21 +266,31 @@ export async function getInstallationAccessToken(
   const privateKey = process.env.GITHUB_APP_PRIVATE_KEY;
   if (!appId || !privateKey) return null;
 
-  const jwt = createGitHubAppJwt(appId, privateKey);
-  const res = await fetch(
-    `https://api.github.com/app/installations/${githubInstallationId}/access_tokens`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-        Accept: "application/vnd.github+json",
-        "User-Agent": "sharedsingularity-web",
-      },
+  try {
+    const jwt = createGitHubAppJwt(appId, privateKey);
+    const res = await fetch(
+      `https://api.github.com/app/installations/${githubInstallationId}/access_tokens`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "sharedsingularity-web",
+        },
+      }
+    );
+    if (!res.ok) {
+      console.error(
+        `[github] getInstallationAccessToken(${githubInstallationId}) failed: HTTP ${res.status}`
+      );
+      return null;
     }
-  );
-  if (!res.ok) return null;
-  const data = (await res.json()) as { token?: string };
-  return data.token ?? null;
+    const data = (await res.json()) as { token?: string };
+    return data.token ?? null;
+  } catch (err) {
+    console.error("[github] getInstallationAccessToken threw:", err);
+    return null;
+  }
 }
 
 export interface GitHubIssueItem {
@@ -367,27 +408,37 @@ export async function getInstallationDetails(
   const privateKey = process.env.GITHUB_APP_PRIVATE_KEY;
   if (!appId || !privateKey) return null;
 
-  const jwt = createGitHubAppJwt(appId, privateKey);
-  const res = await fetch(
-    `https://api.github.com/app/installations/${githubInstallationId}`,
-    {
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-        Accept: "application/vnd.github+json",
-        "User-Agent": "sharedsingularity-web",
-      },
+  try {
+    const jwt = createGitHubAppJwt(appId, privateKey);
+    const res = await fetch(
+      `https://api.github.com/app/installations/${githubInstallationId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "sharedsingularity-web",
+        },
+      }
+    );
+    if (!res.ok) {
+      console.error(
+        `[github] getInstallationDetails(${githubInstallationId}) failed: HTTP ${res.status}`
+      );
+      return null;
     }
-  );
-  if (!res.ok) return null;
-  const data = (await res.json()) as {
-    id: number;
-    account?: { login?: string; type?: string };
-  };
-  return {
-    id: data.id,
-    accountLogin: data.account?.login ?? "unknown",
-    accountType: data.account?.type ?? "User",
-  };
+    const data = (await res.json()) as {
+      id: number;
+      account?: { login?: string; type?: string };
+    };
+    return {
+      id: data.id,
+      accountLogin: data.account?.login ?? "unknown",
+      accountType: data.account?.type ?? "User",
+    };
+  } catch (err) {
+    console.error("[github] getInstallationDetails threw:", err);
+    return null;
+  }
 }
 
 /**
@@ -653,21 +704,21 @@ export async function inspectGitHubRepository(
   return {
     owner: canonicalOwner,
     repo: canonicalRepo,
-    description: meta.description,
+    description: meta.description ? meta.description.slice(0, 1000) : null,
     license:
       meta.license?.spdx_id && meta.license.spdx_id !== "NOASSERTION"
-        ? meta.license.spdx_id
+        ? meta.license.spdx_id.slice(0, 100)
         : null,
     defaultBranch,
-    primaryLanguage: meta.language,
-    topics: meta.topics ?? [],
+    primaryLanguage: meta.language ? meta.language.slice(0, 60) : null,
+    topics: (meta.topics ?? []).slice(0, 20),
     optInLabel,
     hasOptInLabel,
     existingLabels,
-    testCommand,
+    testCommand: testCommand ? testCommand.slice(0, 300) : null,
     maxFiles: parsedConfig.maxFiles ?? 8,
     maxLines: parsedConfig.maxLines ?? 300,
-    guidelinesMd,
+    guidelinesMd: guidelinesMd ? guidelinesMd.slice(0, 4000) : null,
     hasConfigFile: Boolean(configRaw),
     detectedSources: {
       testCommand: testSource,

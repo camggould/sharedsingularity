@@ -42,29 +42,49 @@ export default function DonorDashboardPage() {
   const [leases, setLeases] = useState<LeaseItem[]>([]);
   const [tokens, setTokens] = useState<CliTokenItem[]>([]);
   const [unauthorized, setUnauthorized] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingCap, setSavingCap] = useState(false);
+  const [message, setMessage] = useState<{ kind: "good" | "bad"; text: string } | null>(
+    null
+  );
 
   const [provider, setProvider] = useState("claude-code");
   const [quotaMode, setQuotaMode] = useState("task_count_cap");
   const [weeklyLimitValue, setWeeklyLimitValue] = useState("10");
 
   const load = useCallback(async () => {
-    const [allocRes, subRes, leaseRes, tokRes] = await Promise.all([
-      fetch("/api/allocations/me"),
-      fetch("/api/subscriptions/me"),
-      fetch("/api/leases/me"),
-      fetch("/api/cli/tokens"),
-    ]);
+    setLoading(true);
+    try {
+      const [allocRes, subRes, leaseRes, tokRes] = await Promise.all([
+        fetch("/api/allocations/me"),
+        fetch("/api/subscriptions/me"),
+        fetch("/api/leases/me"),
+        fetch("/api/cli/tokens"),
+      ]);
 
-    if (allocRes.status === 401) {
-      setUnauthorized(true);
-      return;
+      if (allocRes.status === 401) {
+        setUnauthorized(true);
+        return;
+      }
+
+      const failed = [allocRes, subRes, leaseRes, tokRes].find((r) => !r.ok);
+      if (failed) {
+        const err = await failed.json().catch(() => ({}));
+        setMessage({
+          kind: "bad",
+          text: err.error || `Failed to load donor data (HTTP ${failed.status}).`,
+        });
+      }
+
+      if (allocRes.ok) setAllocations((await allocRes.json()).allocations ?? []);
+      if (subRes.ok) setSubscriptions((await subRes.json()).subscriptions ?? []);
+      if (leaseRes.ok) setLeases((await leaseRes.json()).leases ?? []);
+      if (tokRes.ok) setTokens((await tokRes.json()).tokens ?? []);
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while loading donor dashboard." });
+    } finally {
+      setLoading(false);
     }
-
-    if (allocRes.ok) setAllocations((await allocRes.json()).allocations ?? []);
-    if (subRes.ok) setSubscriptions((await subRes.json()).subscriptions ?? []);
-    if (leaseRes.ok) setLeases((await leaseRes.json()).leases ?? []);
-    if (tokRes.ok) setTokens((await tokRes.json()).tokens ?? []);
   }, []);
 
   useEffect(() => {
@@ -74,46 +94,83 @@ export default function DonorDashboardPage() {
   async function saveAllocation(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
-    const res = await fetch("/api/allocations/me", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        provider,
-        quotaMode,
-        weeklyLimitValue: Number(weeklyLimitValue),
-        resetWeekday: 0,
-        isActive: true,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) setMessage(json.error || "Failed to save cap.");
-    else {
-      setMessage(`Saved weekly cap for ${json.allocation.provider}.`);
-      await load();
+    setSavingCap(true);
+    try {
+      const res = await fetch("/api/allocations/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider,
+          quotaMode,
+          weeklyLimitValue: Number(weeklyLimitValue),
+          resetWeekday: 0,
+          isActive: true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ kind: "bad", text: json.error || `Failed to save cap (HTTP ${res.status}).` });
+      } else {
+        setMessage({ kind: "good", text: `Saved weekly cap for ${json.allocation.provider}.` });
+        await load();
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while saving weekly cap." });
+    } finally {
+      setSavingCap(false);
     }
   }
 
   async function handleRelease(leaseId: string) {
-    const res = await fetch(`/api/leases/${leaseId}/release`, { method: "POST" });
-    if (res.ok) {
-      setMessage(`Released lease ${leaseId}.`);
-      await load();
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/leases/${leaseId}/release`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setMessage({ kind: "good", text: `Released lease ${leaseId}.` });
+        await load();
+      } else {
+        setMessage({ kind: "bad", text: json.error || `Failed to release lease (HTTP ${res.status}).` });
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while releasing lease." });
     }
   }
 
   async function handleRevokeToken(tokenId: string) {
-    const res = await fetch(`/api/cli/tokens/${tokenId}`, { method: "DELETE" });
-    if (res.ok) {
-      setMessage("Token revoked.");
-      await load();
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/cli/tokens/${tokenId}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setMessage({ kind: "good", text: "Token revoked." });
+        await load();
+      } else {
+        setMessage({ kind: "bad", text: json.error || `Failed to revoke token (HTTP ${res.status}).` });
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while revoking token." });
     }
   }
 
   async function removeSubscription(projectId: string) {
-    const res = await fetch(`/api/subscriptions/me/${projectId}`, {
-      method: "DELETE",
-    });
-    if (res.ok) await load();
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/subscriptions/me/${projectId}`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        await load();
+      } else {
+        setMessage({
+          kind: "bad",
+          text: json.error || `Failed to remove project (HTTP ${res.status}).`,
+        });
+      }
+    } catch {
+      setMessage({ kind: "bad", text: "Network error while updating followed projects." });
+    }
   }
 
   if (unauthorized) {
@@ -146,7 +203,8 @@ export default function DonorDashboardPage() {
         </Link>
       </div>
 
-      {message && <Notice kind="good">{message}</Notice>}
+      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+      {loading && <p className="text-xs text-[var(--dh-faint)]">Loading...</p>}
 
       {/* CLI pairing */}
       <section className="dh-card space-y-4 p-6">
@@ -244,8 +302,8 @@ quotapool provider add --provider claude-code --limit 10`}</code>
               />
             </label>
           </div>
-          <button type="submit" className="dh-button">
-            Save Cap
+          <button type="submit" disabled={savingCap} className="dh-button">
+            {savingCap ? "Saving..." : "Save Cap"}
           </button>
         </form>
       </section>

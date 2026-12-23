@@ -34,9 +34,10 @@ export async function POST(request: NextRequest) {
 
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
   if (!secret) {
+    console.error("[webhooks/github] Missing webhook secret configuration");
     return NextResponse.json(
-      { error: "GITHUB_WEBHOOK_SECRET is not configured on the server" },
-      { status: 500 }
+      { error: "Webhook endpoint unavailable" },
+      { status: 503 }
     );
   }
 

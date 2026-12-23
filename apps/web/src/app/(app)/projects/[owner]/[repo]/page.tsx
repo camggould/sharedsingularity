@@ -47,18 +47,31 @@ export default function ProjectDetailPage() {
   const params = useParams<{ owner: string; repo: string }>();
   const [data, setData] = useState<ProjectDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
   const [claimedCommand, setClaimedCommand] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch(
         `/api/marketplace/projects/${encodeURIComponent(params.owner)}/${encodeURIComponent(params.repo)}`
       );
-      if (res.ok) setData(await res.json());
-      else setData(null);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setData(json);
+      } else if (res.status === 404) {
+        setData(null);
+      } else {
+        setData(null);
+        setLoadError(json.error || `Failed to load project (HTTP ${res.status}).`);
+      }
+    } catch {
+      setData(null);
+      setLoadError("Network error while loading project.");
     } finally {
       setLoading(false);
     }
@@ -70,22 +83,29 @@ export default function ProjectDetailPage() {
 
   async function handleClaim(issueId: string) {
     setError(null);
-    const res = await fetch("/api/leases", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ issueId }),
-    });
-    const json = await res.json();
-    if (res.status === 401) {
-      window.location.href = `/api/auth/github?next=${encodeURIComponent(window.location.pathname)}`;
-      return;
+    setClaimingId(issueId);
+    try {
+      const res = await fetch("/api/leases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issueId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        window.location.href = `/api/auth/github?next=${encodeURIComponent(window.location.pathname)}`;
+        return;
+      }
+      if (!res.ok) {
+        setError(json.error || `Could not claim lease (HTTP ${res.status}).`);
+        return;
+      }
+      setClaimedCommand(`quotapool run --lease ${json.lease.id}`);
+      await load();
+    } catch {
+      setError("Network error while claiming lease.");
+    } finally {
+      setClaimingId(null);
     }
-    if (!res.ok) {
-      setError(json.error || "Could not claim lease.");
-      return;
-    }
-    setClaimedCommand(`quotapool run --lease ${json.lease.id}`);
-    await load();
   }
 
   async function copyCommand(cmd: string) {
@@ -95,6 +115,7 @@ export default function ProjectDetailPage() {
   }
 
   if (loading) return <p className="py-10 text-sm text-[var(--dh-faint)]">Loading...</p>;
+  if (loadError) return <Notice kind="bad">{loadError}</Notice>;
   if (!data) return <p className="py-10 text-sm text-[var(--dh-muted)]">Project not found.</p>;
 
   const { project, issues, recentPrs } = data;
@@ -202,10 +223,11 @@ export default function ProjectDetailPage() {
                   {iss.state === "open" && (
                     <button
                       type="button"
+                      disabled={claimingId === iss.id}
                       onClick={() => handleClaim(iss.id)}
                       className="dh-button"
                     >
-                      Claim
+                      {claimingId === iss.id ? "Claiming..." : "Claim"}
                     </button>
                   )}
                 </div>

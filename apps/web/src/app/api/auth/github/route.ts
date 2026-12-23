@@ -40,12 +40,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (!clientId) {
+    console.error("[auth/github] Missing GITHUB_CLIENT_ID configuration");
     return NextResponse.json(
-      {
-        error:
-          "GITHUB_CLIENT_ID is not configured. Set GitHub OAuth credentials in .env (or DEV_AUTH_BYPASS=true for local dev).",
-      },
-      { status: 500 }
+      { error: "GitHub sign-in is temporarily unavailable." },
+      { status: 503 }
     );
   }
 

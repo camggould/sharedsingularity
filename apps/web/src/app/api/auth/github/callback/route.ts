@@ -131,10 +131,9 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (err: unknown) {
     console.error("[auth/github/callback] failed:", err);
-    const message =
-      err instanceof Error && err.message.startsWith("Missing required environment variable:")
-        ? err.message
-        : "Authentication callback failed. Check server logs.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Authentication failed. Please try again." },
+      { status: 500 }
+    );
   }
 }
