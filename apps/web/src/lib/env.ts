@@ -14,10 +14,16 @@ export function requireEnv(name: string): string {
 }
 
 export function getAppUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    ""
-  );
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  const vercelHost =
+    process.env.VERCEL_BRANCH_URL?.trim() || process.env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  }
+  return "http://localhost:3000";
 }
 
 export function isDevAuthBypassEnabled(): boolean {
