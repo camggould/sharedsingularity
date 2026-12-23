@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireEnv } from "./env";
 
 export const SESSION_COOKIE_NAME = "ss_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 
 export interface SessionPayload {
   userId: string;

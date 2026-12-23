@@ -10,3 +10,4 @@ packages/cli/bin/
 .DS_Store
 coverage/
 *.tsbuildinfo
+.neon
