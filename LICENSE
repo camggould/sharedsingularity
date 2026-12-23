@@ -1,0 +1,13 @@
+# Licensing — sharedsingularity.com
+
+This monorepo uses split open-source licensing by directory:
+
+| Directory | License | Full Text |
+| :--- | :--- | :--- |
+| `packages/cli` | MIT | [packages/cli/LICENSE](packages/cli/LICENSE) |
+| `packages/shared` | MIT | [packages/shared/LICENSE](packages/shared/LICENSE) |
+| `apps/web` | GNU Affero General Public License v3.0 (AGPL-3.0-only) | [apps/web/LICENSE](apps/web/LICENSE) |
+
+Unless stated otherwise in a subdirectory, root configuration files, scripts, and documentation are licensed under the MIT License (see `packages/shared/LICENSE`).
+
+Copyright (c) 2026 sharedsingularity.com contributors.

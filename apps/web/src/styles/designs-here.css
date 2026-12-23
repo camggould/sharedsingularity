@@ -1,0 +1,661 @@
+/* designs.here component primitives adapted with shared tokens */
+
+@property --dh-dbutton-from {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 58%;
+}
+
+/* ---- DitherWave Hero ---- */
+.dh-wave {
+  --dh-wave-colour: var(--dh-accent, #2563ff);
+  position: relative;
+  overflow: hidden;
+  min-height: 540px;
+  background: var(--dh-bg, #f7f7f6);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dh-wave-art {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 580px;
+  pointer-events: none;
+}
+.dh-wave-deep,
+.dh-wave-top {
+  stop-color: color-mix(in srgb, var(--dh-wave-colour) 82%, #000);
+  fill: color-mix(in srgb, var(--dh-wave-colour) 82%, #000);
+}
+.dh-wave-mid {
+  stop-color: var(--dh-wave-colour);
+}
+.dh-wave-pale {
+  stop-color: color-mix(in srgb, var(--dh-wave-colour) 60%, var(--dh-bg, #f7f7f6));
+}
+.dh-wave-foam {
+  fill: color-mix(in srgb, var(--dh-wave-colour) 28%, var(--dh-bg, #f7f7f6));
+}
+@keyframes dh-wave-tide {
+  from { transform: translate3d(0, -6px, 0); }
+  to { transform: translate3d(0, 22px, 0); }
+}
+.dh-wave-tide {
+  animation: dh-wave-tide 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.dh-wave-tide--slow {
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+.dh-wave-content {
+  position: relative;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 88px 24px 72px;
+  text-align: center;
+}
+.dh-wave h1 {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+.dh-wave .dh-wave-lead {
+  max-width: 520px;
+  margin: 18px auto 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.88);
+}
+@media (max-width: 640px) {
+  .dh-wave h1 { font-size: 36px; }
+  .dh-wave-content { padding: 64px 20px 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-wave-tide { animation: none; }
+}
+
+/* ---- Button ---- */
+.dh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  height: 2.55em;
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: 0.65em;
+  background: var(--dh-accent, #2563ff);
+  color: var(--dh-on-accent, #fff);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms;
+}
+.dh-button[data-quiet] {
+  background: var(--dh-raised, #fff);
+  color: var(--dh-fg, #171717);
+  box-shadow: 0 0 0 0.5px var(--dh-edge, #d6d6d2), 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.dh-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dh-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.dh-button:focus-visible {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 2px;
+}
+
+/* ---- DitherButton ---- */
+.dh-dbutton {
+  --dh-dbutton-colour: var(--dh-accent, #2563ff);
+  --dh-dbutton-dots: color-mix(in oklab, var(--dh-dbutton-colour) 62%, #000);
+  --dh-dbutton-from: 58%;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  height: 2.7em;
+  padding: 0 1em 0 1.2em;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.65em;
+  background: var(--dh-dbutton-colour);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--dh-dbutton-dots) 55%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.2);
+  color: var(--dh-on-accent, #fff);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    --dh-dbutton-from 700ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-dbutton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--dh-dbutton-dots);
+  -webkit-mask-image:
+    radial-gradient(circle, #000 0.085em, transparent 0.11em),
+    linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 55%));
+  mask-image:
+    radial-gradient(circle, #000 0.085em, transparent 0.11em),
+    linear-gradient(90deg, transparent var(--dh-dbutton-from), #000 calc(var(--dh-dbutton-from) + 55%));
+  -webkit-mask-size: 0.3em 0.3em, auto;
+  mask-size: 0.3em 0.3em, auto;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.dh-dbutton svg {
+  transition: transform 350ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-dbutton:active {
+  transform: scale(0.97);
+}
+.dh-dbutton:focus-visible {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .dh-dbutton:hover {
+    --dh-dbutton-from: 8%;
+  }
+  .dh-dbutton:hover svg {
+    transform: translateX(0.2em);
+  }
+}
+.dh-dbutton[data-quiet] {
+  --dh-dbutton-dots: color-mix(in srgb, var(--dh-dbutton-colour) 30%, transparent);
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 0.5px var(--dh-edge, #d6d6d2),
+    0 1px 2px rgb(0 0 0 / 0.12);
+  color: var(--dh-fg, #171717);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-dbutton,
+  .dh-dbutton svg {
+    transition: none;
+  }
+}
+
+/* ---- SideNav ---- */
+.dh-sidenav {
+  --dh-sidenav-colour: var(--dh-accent, #2563ff);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  color: var(--dh-muted, #5c5c5c);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+.dh-sidenav p {
+  margin: 0;
+  padding: 18px 12px 6px;
+  color: var(--dh-faint, #8a8a8a);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+}
+.dh-sidenav p:first-child {
+  padding-top: 0;
+}
+.dh-sidenav a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-sidenav a[aria-current] {
+  color: var(--dh-on-accent, #fff);
+}
+.dh-sidenav b {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dh-sidenav-colour) 14%, transparent);
+  color: color-mix(in srgb, var(--dh-sidenav-colour) 80%, var(--dh-fg, #171717));
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.dh-sidenav a[aria-current] b {
+  background: rgb(255 255 255 / 0.22);
+  color: inherit;
+}
+.dh-sidenav::before,
+.dh-sidenav:not([data-ready]) a[aria-current] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dh-sidenav-colour) 84%, #fff),
+    var(--dh-sidenav-colour)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 0 1px color-mix(in srgb, var(--dh-sidenav-colour) 78%, #000),
+    0 1px 2px color-mix(in srgb, var(--dh-sidenav-colour) 40%, transparent),
+    0 4px 8px -3px color-mix(in srgb, var(--dh-sidenav-colour) 45%, transparent);
+}
+.dh-sidenav[data-ready]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 34px;
+  border-radius: 8px;
+  transform: translateY(var(--dh-sidenav-top));
+  transition: transform 420ms cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+.dh-sidenav[data-still]::before {
+  transition: none;
+}
+.dh-sidenav a:focus-visible {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .dh-sidenav a:not([aria-current]):hover {
+    color: var(--dh-fg, #171717);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-sidenav::before { transition: none; }
+}
+
+/* ---- SegmentedControl ---- */
+.dh-seg {
+  position: relative;
+  display: inline-flex;
+  padding: 0.22em;
+  border-radius: 0.75em;
+  background: var(--dh-well, #ededeb);
+  font-size: 13px;
+}
+.dh-seg button {
+  position: relative;
+  z-index: 1;
+  height: 2.2em;
+  padding: 0 1em;
+  border: 0;
+  border-radius: 0.52em;
+  background: transparent;
+  color: var(--dh-muted, #5c5c5c);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-seg button[aria-checked="true"] {
+  color: var(--dh-fg, #171717);
+}
+.dh-seg::before,
+.dh-seg:not([data-ready]) button[aria-checked="true"] {
+  background: var(--dh-raised, #fff);
+  box-shadow: 0 0 0 0.5px var(--dh-edge, #d6d6d2), 0 1px 2px rgb(0 0 0 / 0.12);
+}
+.dh-seg[data-ready]::before {
+  content: "";
+  position: absolute;
+  top: 0.22em;
+  bottom: 0.22em;
+  left: 0;
+  width: var(--dh-seg-width);
+  border-radius: 0.52em;
+  transform: translateX(var(--dh-seg-left));
+  transition:
+    transform 380ms cubic-bezier(0.3, 1.25, 0.4, 1),
+    width 380ms cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+.dh-seg[data-still]::before {
+  transition: none;
+}
+
+/* ---- Soft-well Inputs (TextField / Select / Textarea) ---- */
+.dh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  color: var(--dh-fg, #171717);
+  font-size: 13px;
+  text-align: left;
+}
+.dh-field > span {
+  font-size: 12px;
+  color: var(--dh-muted, #5c5c5c);
+  font-weight: 500;
+}
+.dh-input {
+  width: 100%;
+  height: 2.65em;
+  padding: 0 0.85em;
+  border: 0;
+  border-radius: 0.65em;
+  background: var(--dh-well, #ededeb);
+  color: var(--dh-fg, #171717);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms;
+}
+textarea.dh-input {
+  height: auto;
+  padding: 0.7em 0.85em;
+}
+.dh-input::placeholder {
+  color: var(--dh-faint, #8a8a8a);
+}
+.dh-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--dh-accent, #2563ff);
+  background: var(--dh-raised, #fff);
+}
+
+/* ---- Raised Surface Card ---- */
+.dh-card {
+  border-radius: 14px;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 0.5px var(--dh-edge, #d6d6d2),
+    0 1px 2px rgb(23 23 23 / 0.04);
+}
+
+/* ---- ProgressBar ---- */
+.dh-progress {
+  width: 100%;
+  color: var(--dh-fg, #171717);
+  font-size: 13px;
+}
+.dh-progress-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.55em;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+.dh-progress-head span:last-child {
+  color: var(--dh-muted, #5c5c5c);
+  font-variant-numeric: tabular-nums;
+}
+.dh-progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dh-well, #ededeb);
+}
+.dh-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dh-accent, #2563ff);
+  transition: width 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ---- Notice ---- */
+.dh-notice {
+  --hue: #8a8a8a;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+  margin: 0;
+  padding: 0.65em 0.9em;
+  border-radius: 0.65em;
+  background: var(--dh-well, #ededeb);
+  color: var(--dh-muted, #5c5c5c);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.dh-notice::before {
+  content: "";
+  flex: none;
+  width: 0.48em;
+  height: 0.48em;
+  margin-top: 0.48em;
+  border-radius: 50%;
+  background: var(--hue);
+}
+.dh-notice b {
+  color: var(--dh-fg, #171717);
+  font-weight: 500;
+}
+.dh-notice[data-kind="good"] { --hue: #1fa750; }
+.dh-notice[data-kind="warn"] { --hue: #e39b0b; }
+.dh-notice[data-kind="bad"]  { --hue: #d92d20; }
+
+/* ---- Badge ---- */
+.dh-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 1.7em;
+  padding: 0 0.65em;
+  border-radius: 999px;
+  background: var(--dh-raised, #fff);
+  color: var(--dh-muted, #5c5c5c);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px rgb(23 23 23 / 0.08), 0 1px 2px rgb(23 23 23 / 0.06);
+}
+.dh-badge--green {
+  background: #e2f4e6;
+  color: #1c7a3a;
+  box-shadow: 0 0 0 1px rgb(28 122 58 / 0.14);
+}
+.dh-badge--blue {
+  background: #e6edff;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 1px rgb(29 78 216 / 0.14);
+}
+.dh-badge--amber {
+  background: #fef3c7;
+  color: #92400e;
+  box-shadow: 0 0 0 1px rgb(146 64 14 / 0.14);
+}
+
+/* ---- CtaBanner ---- */
+.dh-cta {
+  container: dh-cta / inline-size;
+  padding: 8px 0 0;
+  font-family: inherit;
+}
+.dh-cta-panel {
+  --accent: var(--dh-accent, #2563ff);
+  --on: var(--dh-on-accent, #fff);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fade: 96px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 16px 32px;
+  padding: 40px 44px calc(var(--fade) + 24px);
+  color: var(--on);
+  font-size: 13px;
+  line-height: 20px;
+}
+.dh-cta-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px 20px 0 0;
+  background:
+    radial-gradient(90% 120% at 100% 0, color-mix(in srgb, var(--accent) 70%, #fff), transparent 60%),
+    linear-gradient(color-mix(in srgb, var(--accent) 78%, #000), var(--accent));
+  -webkit-mask-image: linear-gradient(to top, transparent 10px, #000 var(--fade)), radial-gradient(circle, #000 1.6px, transparent 2px);
+  mask-image: linear-gradient(to top, transparent 10px, #000 var(--fade)), radial-gradient(circle, #000 1.6px, transparent 2px);
+  -webkit-mask-size: auto, 6px 6px;
+  mask-size: auto, 6px 6px;
+}
+.dh-cta-panel > :not(.dh-cta-fill) {
+  position: relative;
+}
+.dh-cta-text {
+  max-width: 460px;
+}
+.dh-cta h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 36px;
+  letter-spacing: -0.03em;
+}
+.dh-cta-text p {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--on) 84%, transparent);
+  font-size: 15px;
+  line-height: 23px;
+}
+.dh-cta-actions {
+  display: flex;
+  gap: 8px;
+}
+.dh-cta-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+}
+.dh-cta-main {
+  background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 7%, #fff));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px color-mix(in srgb, var(--accent) 60%, #000),
+    0 1px 2px rgb(0 0 0 / 0.25);
+  color: color-mix(in srgb, var(--accent) 60%, #0b0c0f);
+}
+.dh-cta-main svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dh-cta-other {
+  background: color-mix(in srgb, var(--on) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--on) 22%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 70%, #000);
+  color: var(--on);
+}
+@container dh-cta (max-width: 680px) {
+  .dh-cta-panel {
+    grid-template-columns: 1fr;
+    padding: 28px 24px calc(var(--fade) + 20px);
+  }
+  .dh-cta-actions {
+    flex-direction: column;
+  }
+  .dh-cta-actions a {
+    justify-content: center;
+  }
+}
+
+/* ---- SignInCard ---- */
+.dh-signcard {
+  display: grid;
+  grid-template-columns: minmax(0, 360px);
+  justify-content: center;
+  padding: 72px 20px;
+  color: var(--dh-fg, #171717);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+.dh-signcard-card {
+  --accent: var(--dh-accent, #2563ff);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--dh-fg, #171717) 9%, transparent),
+    0 2px 6px color-mix(in srgb, var(--dh-fg, #171717) 8%, transparent);
+}
+.dh-signcard-top {
+  height: 88px;
+  padding: 18px 22px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 82%, #000), var(--accent));
+  color: var(--dh-on-accent, #fff);
+  -webkit-mask-image: linear-gradient(#000 46%, transparent), radial-gradient(circle, #000 1.3px, transparent 1.6px);
+  mask-image: linear-gradient(#000 46%, transparent), radial-gradient(circle, #000 1.3px, transparent 1.6px);
+  -webkit-mask-size: auto, 5px 5px;
+  mask-size: auto, 5px 5px;
+}
+.dh-signcard-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 22px 24px;
+}
+.dh-signcard h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+.dh-signcard p {
+  margin: 0;
+  color: var(--dh-muted, #5c5c5c);
+}
+.dh-signcard-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 84%, #fff), var(--accent));
+  color: var(--dh-on-accent, #fff);
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 0 1px color-mix(in srgb, var(--accent) 78%, #000),
+    0 1px 2px color-mix(in srgb, var(--dh-fg, #171717) 22%, transparent);
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-signcard-btn:active {
+  transform: scale(0.98);
+}

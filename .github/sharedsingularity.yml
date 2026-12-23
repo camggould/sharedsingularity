@@ -1,0 +1,14 @@
+# Repo-as-code configuration for sharedsingularity.com
+# Maintainers commit this file so auto-setup configures opt-in guardrails automatically.
+
+opt_in_label: agent-ready
+test_command: npm run typecheck && npm test
+max_files: 6
+max_lines: 250
+pr_mode: draft
+guidelines: |
+  Monorepo uses Next.js App Router (apps/web), shared TypeScript schemas (packages/shared),
+  and a zero-dependency Go CLI (packages/cli).
+  - Never add endpoints or fields that accept AI provider keys, OAuth tokens, or cookies.
+  - Keep PRs scoped strictly to the frozen issue snapshot.
+  - Add or update unit tests and verify `npm run typecheck && npm test` passes before opening a draft PR.

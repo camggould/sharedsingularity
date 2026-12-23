@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  go-cli:
+    name: Go CLI (quotapool)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: go test -race -v ./...
+      - run: go build -o bin/quotapool ./cmd/quotapool
+
+  web-and-shared:
+    name: Web App & Shared Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build --workspace=packages/shared
+      - run: npm run typecheck
+      - run: npm run test --workspace=packages/shared
+      - run: npm run test --workspace=apps/web
+      - run: npm run build --workspace=apps/web

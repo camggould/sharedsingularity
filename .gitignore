@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+out/
+packages/cli/bin/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage/
+*.tsbuildinfo

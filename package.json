@@ -1,0 +1,26 @@
+{
+  "name": "sharedsingularity",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Two-sided open-source marketplace matching opt-in GitHub issues with developers donating unused AI subscription capacity via a native Go local harness (quotapool) and provider-native cloud agents.",
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/web && npm run build:cli",
+    "build:cli": "cd packages/cli && go build -o bin/quotapool ./cmd/quotapool",
+    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web",
+    "test": "npm run test --workspace=packages/shared && npm run test --workspace=apps/web && npm run test:cli",
+    "test:cli": "cd packages/cli && go test -v ./...",
+    "db:generate": "npm run db:generate --workspace=apps/web",
+    "db:migrate": "npm run db:migrate --workspace=apps/web",
+    "db:push": "npm run db:push --workspace=apps/web",
+    "db:seed": "npm run db:seed --workspace=apps/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

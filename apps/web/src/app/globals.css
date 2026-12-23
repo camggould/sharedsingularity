@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "../styles/designs-here.css";
+@import "../styles/landing-flash.css";
+
+:root {
+  --dh-bg: #f7f7f6;
+  --dh-raised: #ffffff;
+  --dh-well: #ededeb;
+  --dh-edge: #d6d6d2;
+  --dh-fg: #171717;
+  --dh-muted: #5c5c5c;
+  --dh-faint: #8a8a8a;
+  --dh-accent: #2563ff;
+  --dh-on-accent: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--dh-bg);
+  color: var(--dh-fg);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
