@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, ilike, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import {
@@ -40,36 +40,40 @@ export async function GET(request: NextRequest) {
   );
 
   if (appConfigured) {
-    const userInstalls = await db
-      .select()
-      .from(schema.githubInstallations)
-      .where(
-        or(
-          eq(schema.githubInstallations.installedByUserId, user.id),
-          eq(schema.githubInstallations.accountLogin, user.githubLogin)
-        )
-      );
-
-    if (
-      Number.isFinite(requestedInstallId) &&
-      userInstalls.some((i) => i.installationId === requestedInstallId)
-    ) {
-      matchedInstallationId = requestedInstallId;
-      token = await getInstallationAccessToken(requestedInstallId);
-    } else {
-      for (const inst of userInstalls) {
-        const repos = await listInstallationRepositories(inst.installationId);
-        const match = repos.find(
-          (r) =>
-            r.owner.toLowerCase() === parsed.owner.toLowerCase() &&
-            r.repo.toLowerCase() === parsed.repo.toLowerCase()
+    try {
+      const userInstalls = await db
+        .select()
+        .from(schema.githubInstallations)
+        .where(
+          or(
+            eq(schema.githubInstallations.installedByUserId, user.id),
+            ilike(schema.githubInstallations.accountLogin, user.githubLogin)
+          )
         );
-        if (match) {
-          matchedInstallationId = inst.installationId;
-          token = await getInstallationAccessToken(inst.installationId);
-          break;
+
+      if (
+        Number.isFinite(requestedInstallId) &&
+        userInstalls.some((i) => i.installationId === requestedInstallId)
+      ) {
+        matchedInstallationId = requestedInstallId;
+        token = await getInstallationAccessToken(requestedInstallId);
+      } else {
+        for (const inst of userInstalls) {
+          const repos = await listInstallationRepositories(inst.installationId);
+          const match = repos.find(
+            (r) =>
+              r.owner.toLowerCase() === parsed.owner.toLowerCase() &&
+              r.repo.toLowerCase() === parsed.repo.toLowerCase()
+          );
+          if (match) {
+            matchedInstallationId = inst.installationId;
+            token = await getInstallationAccessToken(inst.installationId);
+            break;
+          }
         }
       }
+    } catch (err) {
+      console.error("[projects/inspect] installation lookup failed:", err);
     }
   }
 
